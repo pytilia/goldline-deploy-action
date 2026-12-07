@@ -1,0 +1,62 @@
+# Release on a tag such as v1.5.0: build and register the version, then deploy
+# it to production from a second job.
+#
+# The `production` GitHub environment holds its own Robot's token as the
+# GOLDLINE_ROBOT_TOKEN secret, and can require a reviewer before the job runs.
+#
+# Needs, in the repository's Actions settings:
+#   secret   GOLDLINE_ROBOT_TOKEN    a Robot that may push and register
+#   variable GOLDLINE_ORG_UUID       your organisation's UUID
+#   variable GOLDLINE_SERVICE_UUID   the service's UUID
+#   variable GOLDLINE_REPO_NAME      the service's repo name
+# and manifest.json and deploy.production.json committed to the repository.
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Take the version from the tag
+        id: version
+        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+      - name: Build the image
+        run: docker build -t my-service:build .
+      - name: Push and register
+        uses: pytilia/goldline-deploy-action@v1
+        with:
+          robot-token: ${{ secrets.GOLDLINE_ROBOT_TOKEN }}
+          org-uuid: ${{ vars.GOLDLINE_ORG_UUID }}
+          service-uuid: ${{ vars.GOLDLINE_SERVICE_UUID }}
+          repo-name: ${{ vars.GOLDLINE_REPO_NAME }}
+          version: ${{ steps.version.outputs.version }}
+          image: my-service:build
+          manifest: manifest.json
+
+  deploy-production:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency: goldline-deploy-production
+    steps:
+      - uses: actions/checkout@v7
+      - name: Deploy
+        uses: pytilia/goldline-deploy-action@v1
+        with:
+          # The production environment's own secret
+          robot-token: ${{ secrets.GOLDLINE_ROBOT_TOKEN }}
+          org-uuid: ${{ vars.GOLDLINE_ORG_UUID }}
+          service-uuid: ${{ vars.GOLDLINE_SERVICE_UUID }}
+          version: ${{ needs.build.outputs.version }}
+          docker-login: "false"
+          deployment: deploy.production.json
+          timeout: "1800"

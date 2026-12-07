@@ -1,0 +1,42 @@
+# Build, push and deploy on every push to main.
+#
+# Needs, in the repository's Actions settings:
+#   secret   GOLDLINE_ROBOT_TOKEN    the Robot's token
+#   variable GOLDLINE_ORG_UUID       your organisation's UUID
+#   variable GOLDLINE_SERVICE_UUID   the service's UUID
+#   variable GOLDLINE_REPO_NAME      the service's repo name
+# and manifest.json and deploy.json committed to the repository.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  # The version this workflow builds. Update it for each release.
+  VERSION: 1.0.0
+
+# One deployment at a time
+concurrency: goldline-deploy
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the image
+        run: docker build -t my-service:build .
+      - name: Push, register and deploy
+        uses: pytilia/goldline-deploy-action@v1
+        with:
+          robot-token: ${{ secrets.GOLDLINE_ROBOT_TOKEN }}
+          org-uuid: ${{ vars.GOLDLINE_ORG_UUID }}
+          service-uuid: ${{ vars.GOLDLINE_SERVICE_UUID }}
+          repo-name: ${{ vars.GOLDLINE_REPO_NAME }}
+          version: ${{ env.VERSION }}
+          image: my-service:build
+          manifest: manifest.json
+          deployment: deploy.json
