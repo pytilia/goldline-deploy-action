@@ -24,6 +24,19 @@ inputs:
     description: Log Docker in to the Goldline registry as the Robot.
     required: false
     default: "true"
+  version:
+    description: >-
+      Version being released (SemVer). Used as the image tag when pushing an
+      image.
+    required: false
+  image:
+    description: >-
+      Locally built image to push to the Goldline registry, e.g.
+      my-service:build. Needs repo-name and version.
+    required: false
+  repo-name:
+    description: The service's repo name in Goldline, which the image is pushed as.
+    required: false
   cli-version:
     description: Version of the goldline CLI to install, or "latest".
     required: false
@@ -32,6 +45,11 @@ inputs:
     description: Token used to look up the latest CLI release.
     required: false
     default: ${{ github.token }}
+
+outputs:
+  image:
+    description: The image reference that was pushed, if an image was pushed.
+    value: ${{ steps.push.outputs.image }}
 
 runs:
   using: composite
@@ -59,3 +77,14 @@ runs:
         INPUT_REGISTRY_HOST: ${{ inputs.registry-host }}
         INPUT_DOCKER_LOGIN: ${{ inputs.docker-login }}
       run: bash "$ACTION_PATH/scripts/configure.sh"
+
+    - name: Push the image
+      id: push
+      if: inputs.image != ''
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        INPUT_IMAGE: ${{ inputs.image }}
+        INPUT_REPO_NAME: ${{ inputs.repo-name }}
+        INPUT_VERSION: ${{ inputs.version }}
+      run: bash "$ACTION_PATH/scripts/push-image.sh"
