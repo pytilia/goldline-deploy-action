@@ -27,7 +27,7 @@ inputs:
   version:
     description: >-
       Version being released (SemVer). Used as the image tag when pushing an
-      image.
+      image, and as the version registered with a manifest.
     required: false
   image:
     description: >-
@@ -37,6 +37,19 @@ inputs:
   repo-name:
     description: The service's repo name in Goldline, which the image is pushed as.
     required: false
+  service-uuid:
+    description: UUID of the service being released.
+    required: false
+  manifest:
+    description: >-
+      Path to the service manifest (JSON). When given, the version is
+      registered and the manifest uploaded for it. Needs service-uuid, version
+      and org-uuid.
+    required: false
+  git-sha:
+    description: Commit recorded on the manifest as the one the image was built from.
+    required: false
+    default: ${{ github.sha }}
   cli-version:
     description: Version of the goldline CLI to install, or "latest".
     required: false
@@ -88,3 +101,14 @@ runs:
         INPUT_REPO_NAME: ${{ inputs.repo-name }}
         INPUT_VERSION: ${{ inputs.version }}
       run: bash "$ACTION_PATH/scripts/push-image.sh"
+
+    - name: Register the version and its manifest
+      if: inputs.manifest != ''
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        INPUT_MANIFEST: ${{ inputs.manifest }}
+        INPUT_SERVICE_UUID: ${{ inputs.service-uuid }}
+        INPUT_VERSION: ${{ inputs.version }}
+        INPUT_GIT_SHA: ${{ inputs.git-sha }}
+      run: bash "$ACTION_PATH/scripts/register.sh"
