@@ -14,8 +14,9 @@ permissions:
   contents: read
 
 env:
-  # The version this workflow builds. Update it for each release.
-  VERSION: 1.0.0
+  # Major and minor version. The run number is added as the patch version.
+  # Quoted, or YAML reads it as the number 1.
+  VERSION: "1.0"
 
 jobs:
   push-image:
@@ -25,9 +26,9 @@ jobs:
       - name: Build the image
         run: docker build -t my-service:build .
       - name: Push the image
-        uses: pytilia/goldline-deploy-action@v1
+        uses: pytilia/goldline-deploy-action@v1.0.0
         with:
           robot-token: ${{ secrets.GOLDLINE_ROBOT_TOKEN }}
           repo-name: ${{ vars.GOLDLINE_REPO_NAME }}
-          version: ${{ env.VERSION }}
+          version: ${{ env.VERSION }}.${{ github.run_number }}
           image: my-service:build
