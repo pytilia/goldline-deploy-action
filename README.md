@@ -14,7 +14,7 @@ steps:
   - name: Build the image
     run: docker build -t my-service:build .
   - name: Push, register and deploy
-    uses: pytilia/goldline-deploy-action@v1
+    uses: pytilia/goldline-deploy-action@v1.0.0
     with:
       robot-token: ${{ secrets.GOLDLINE_ROBOT_TOKEN }}
       org-uuid: ${{ vars.GOLDLINE_ORG_UUID }}
@@ -23,7 +23,7 @@ steps:
       version: 1.0.0
       image: my-service:build
       manifest: manifest.json
-      deployment: deploy.json
+      deployment: goldline-deploy.json
 ```
 
 The step fails if the deployment fails, so the workflow run reflects what
@@ -106,16 +106,14 @@ rest of the job, so anything the inputs do not cover is one `run` step away:
 
 ```yaml
 steps:
-  - uses: pytilia/goldline-deploy-action@v1
+  - uses: actions/checkout@v7
+  - uses: pytilia/goldline-deploy-action@v1.0.0
     with:
       robot-token: ${{ secrets.GOLDLINE_ROBOT_TOKEN }}
       org-uuid: ${{ vars.GOLDLINE_ORG_UUID }}
   - name: Start a deployment without waiting
-    run: goldline deploy create deploy.json
+    run: goldline deploy create goldline-deploy.json
 ```
-
-To install the CLI and nothing else, use
-[`pytilia/goldline-action`](https://github.com/pytilia/goldline-action).
 
 ## Examples
 

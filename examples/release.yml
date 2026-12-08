@@ -9,7 +9,7 @@
 #   variable GOLDLINE_ORG_UUID       your organisation's UUID
 #   variable GOLDLINE_SERVICE_UUID   the service's UUID
 #   variable GOLDLINE_REPO_NAME      the service's repo name
-# and manifest.json and deploy.production.json committed to the repository.
+# and manifest.json and goldline-deploy.production.json committed to the repository.
 name: Release
 
 on:
@@ -32,7 +32,7 @@ jobs:
       - name: Build the image
         run: docker build -t my-service:build .
       - name: Push and register
-        uses: pytilia/goldline-deploy-action@v1
+        uses: pytilia/goldline-deploy-action@v1.0.0
         with:
           robot-token: ${{ secrets.GOLDLINE_ROBOT_TOKEN }}
           org-uuid: ${{ vars.GOLDLINE_ORG_UUID }}
@@ -50,7 +50,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Deploy
-        uses: pytilia/goldline-deploy-action@v1
+        uses: pytilia/goldline-deploy-action@v1.0.0
         with:
           # The production environment's own secret
           robot-token: ${{ secrets.GOLDLINE_ROBOT_TOKEN }}
@@ -58,5 +58,5 @@ jobs:
           service-uuid: ${{ vars.GOLDLINE_SERVICE_UUID }}
           version: ${{ needs.build.outputs.version }}
           docker-login: "false"
-          deployment: deploy.production.json
+          deployment: goldline-deploy.production.json
           timeout: "1800"

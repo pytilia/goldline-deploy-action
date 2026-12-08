@@ -5,7 +5,7 @@
 #   variable GOLDLINE_ORG_UUID       your organisation's UUID
 #   variable GOLDLINE_SERVICE_UUID   the service's UUID
 #   variable GOLDLINE_REPO_NAME      the service's repo name
-# and manifest.json and deploy.json committed to the repository.
+# and manifest.json and goldline-deploy.json committed to the repository.
 name: Deploy
 
 on:
@@ -16,8 +16,9 @@ permissions:
   contents: read
 
 env:
-  # The version this workflow builds. Update it for each release.
-  VERSION: 1.0.0
+  # Major and minor version. The run number is added as the patch version.
+  # Quoted, or YAML reads it as the number 1.
+  VERSION: "1.0"
 
 # One deployment at a time
 concurrency: goldline-deploy
@@ -30,13 +31,13 @@ jobs:
       - name: Build the image
         run: docker build -t my-service:build .
       - name: Push, register and deploy
-        uses: pytilia/goldline-deploy-action@v1
+        uses: pytilia/goldline-deploy-action@v1.0.0
         with:
           robot-token: ${{ secrets.GOLDLINE_ROBOT_TOKEN }}
           org-uuid: ${{ vars.GOLDLINE_ORG_UUID }}
           service-uuid: ${{ vars.GOLDLINE_SERVICE_UUID }}
           repo-name: ${{ vars.GOLDLINE_REPO_NAME }}
-          version: ${{ env.VERSION }}
+          version: ${{ env.VERSION }}.${{ github.run_number }}
           image: my-service:build
           manifest: manifest.json
-          deployment: deploy.json
+          deployment: goldline-deploy.json
